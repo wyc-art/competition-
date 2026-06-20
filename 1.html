@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>简易笔记软件</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Microsoft YaHei", sans-serif;
+    }
+
+    body {
+        height: 100vh;
+        background: #f5f7fa;
+    }
+
+    .container {
+        display: flex;
+        height: 100vh;
+    }
+
+    /* 左侧 */
+    .sidebar {
+        width: 300px;
+        background: #ffffff;
+        border-right: 1px solid #ddd;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .top {
+        padding: 15px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .search {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        margin-bottom: 10px;
+    }
+
+    .new-btn {
+        width: 100%;
+        padding: 10px;
+        border: none;
+        background: #1677ff;
+        color: white;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 15px;
+    }
+
+    .new-btn:hover {
+        background: #0958d9;
+    }
+
+    .note-list {
+        flex: 1;
+        overflow-y: auto;
+    }
+
+    .note-item {
+        padding: 15px;
+        border-bottom: 1px solid #f0f0f0;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .note-item:hover {
+        background: #f7f9fc;
+    }
+
+    .note-item.active {
+        background: #e6f4ff;
+        border-left: 4px solid #1677ff;
+    }
+
+    .note-title {
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .note-preview {
+        font-size: 13px;
+        color: #666;
+    }
+
+    /* 右侧 */
+    .editor {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 30px;
+    }
+
+    .title-input {
+        font-size: 28px;
+        border: none;
+        outline: none;
+        margin-bottom: 20px;
+        background: transparent;
+        font-weight: bold;
+    }
+
+    .content-input {
+        flex: 1;
+        border: none;
+        outline: none;
+        resize: none;
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        font-size: 16px;
+        line-height: 1.8;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .footer {
+        margin-top: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .save-btn {
+        padding: 10px 25px;
+        background: #52c41a;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .save-btn:hover {
+        background: #389e0d;
+    }
+
+    .status {
+        color: #888;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- 左边笔记列表 -->
+    <div class="sidebar">
+        <div class="top">
+            <input class="search" id="searchInput" placeholder="搜索笔记...">
+            <button class="new-btn" onclick="newNote()">
+                + 新建笔记
+            </button>
+        </div>
+
+        <div class="note-list" id="noteList"></div>
+    </div>
+
+    <!-- 右边编辑区 -->
+    <div class="editor">
+        <input
+            class="title-input"
+            id="title"
+            placeholder="请输入标题">
+
+        <textarea
+            class="content-input"
+            id="content"
+            placeholder="开始记录你的想法……"></textarea>
+
+        <div class="footer">
+            <span class="status" id="status">
+                已加载测试数据
+            </span>
+
+            <button class="save-btn" onclick="saveNote()">
+                保存
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+let notes = JSON.parse(localStorage.getItem("notes"));
+
+if (!notes || notes.length === 0) {
+    notes = [
+        {
+            title: "欢迎使用笔记软件",
+            content: "这是第一条测试笔记。"
+        },
+        {
+            title: "学习计划",
+            content: "1. 学习HTML\n2. 学习CSS\n3. 学习JavaScript"
+        },
+        {
+            title: "待办事项",
+            content: "买书\n跑步\n完成作业"
+        }
+    ];
+}
+
+let currentIndex = 0;
+
+function renderList(keyword = "") {
+    const list = document.getElementById("noteList");
+    list.innerHTML = "";
+
+    notes.forEach((note, index) => {
+        if (
+            !note.title.includes(keyword) &&
+            !note.content.includes(keyword)
+        ) {
+            return;
+        }
+
+        const item = document.createElement("div");
+        item.className =
+            "note-item " +
+            (index === currentIndex ? "active" : "");
+
+        item.innerHTML = `
+            <div class="note-title">
+                ${note.title || "无标题"}
+            </div>
+            <div class="note-preview">
+                ${(note.content || "").substring(0, 30)}
+            </div>
+        `;
+
+        item.onclick = () => {
+            currentIndex = index;
+            loadNote();
+            renderList(
+                document.getElementById("searchInput").value
+            );
+        };
+
+        list.appendChild(item);
+    });
+}
+
+function loadNote() {
+    const note = notes[currentIndex];
+
+    document.getElementById("title").value =
+        note.title;
+
+    document.getElementById("content").value =
+        note.content;
+}
+
+function saveNote() {
+    notes[currentIndex].title =
+        document.getElementById("title").value;
+
+    notes[currentIndex].content =
+        document.getElementById("content").value;
+
+    localStorage.setItem(
+        "notes",
+        JSON.stringify(notes)
+    );
+
+    renderList(
+        document.getElementById("searchInput").value
+    );
+
+    document.getElementById("status").innerText =
+        "✓ 保存成功";
+}
+
+function newNote() {
+    notes.unshift({
+        title: "新建笔记",
+        content: ""
+    });
+
+    currentIndex = 0;
+    saveStorage();
+    renderList();
+    loadNote();
+}
+
+function saveStorage() {
+    localStorage.setItem(
+        "notes",
+        JSON.stringify(notes)
+    );
+}
+
+document
+.getElementById("searchInput")
+.addEventListener("input", function () {
+    renderList(this.value);
+});
+
+document
+.getElementById("title")
+.addEventListener("input", saveNote);
+
+document
+.getElementById("content")
+.addEventListener("input", saveNote);
+
+renderList();
+loadNote();
+</script>
+
+</body>
+</html>
